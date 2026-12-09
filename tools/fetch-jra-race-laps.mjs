@@ -3,7 +3,7 @@ import path from "node:path";
 
 const TEST_URL =
   process.env.JRA_RACE_URL ||
-  "https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde0106202605020120261206/1A";
+  "https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde1006202605021120261206/4B";
 const OUTPUT_PATH = path.resolve(
   process.env.JRA_LAP_TEST_OUTPUT || "data/jra-race-laps-test.json",
 );
