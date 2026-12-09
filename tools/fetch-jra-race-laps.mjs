@@ -1,0 +1,177 @@
+import fs from "node:fs";
+import path from "node:path";
+
+const TEST_URL =
+  process.env.JRA_RACE_URL ||
+  "https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde0106202605020120261206/1A";
+const OUTPUT_PATH = path.resolve(
+  process.env.JRA_LAP_TEST_OUTPUT || "data/jra-race-laps-test.json",
+);
+
+const html = await fetchShiftJis(TEST_URL);
+const race = parseRaceLap(TEST_URL, html);
+
+fs.mkdirSync(path.dirname(OUTPUT_PATH), { recursive: true });
+fs.writeFileSync(OUTPUT_PATH, `${JSON.stringify(race, null, 2)}\n`, "utf8");
+
+console.log(JSON.stringify(race, null, 2));
+console.log(`saved=${OUTPUT_PATH}`);
+
+async function fetchShiftJis(url) {
+  let lastError;
+
+  for (let attempt = 1; attempt <= 5; attempt += 1) {
+    try {
+      const response = await fetch(url, {
+        headers: { "user-agent": "Mozilla/5.0 (compatible; JRA-race-lap-research/1.0)" },
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return new TextDecoder("shift_jis").decode(await response.arrayBuffer());
+    } catch (error) {
+      lastError = error;
+      if (attempt < 5) {
+        const waitMs = Math.min(1500 * attempt, 6000);
+        console.warn(`retry=${attempt}/5 wait=${waitMs}ms: ${error.message}`);
+        await new Promise((resolve) => setTimeout(resolve, waitMs));
+      }
+    }
+  }
+
+  throw lastError;
+}
+
+function parseRaceLap(url, html) {
+  const plain = textOf(html);
+  const dateMatch = plain.match(/(\\d{4})年(\\d{1,2})月(\\d{1,2})日[\\s\\S]*?(\\d+)回(.+?)(\\d+)日/);
+  const courseMatch = plain.match(/コース：?\\s*([\\d,]+)メートル（(芝|ダート|障害)/);
+  const raceNumberMatch =
+    html.match(/race_number_main\\/race_num_(\\d+)\\.png/) ||
+    plain.match(/(\\d+)レース/);
+  const raceNameHtml = html.match(/<span class="race_name">([\\s\\S]*?)<\\/span>/)?.[1] || "";
+  const raceName = textOf(raceNameHtml);
+  const classText = textOf(
+    html.match(/<div class="cell class">([\\s\\S]*?)<\\/div>/)?.[1] || "",
+  );
+  const grade = decodeHtml(
+    html.match(/class="grade_icon[\\s\\S]*?alt="([^"]+)"/)?.[1] || "",
+  ).replace(/\\s+/g, "");
+  const raceClass = classifyRace(raceName, classText, grade);
+  const lapMatch = plain.match(
+    /ハロンタイム\\s*[|｜]?\\s*((?:\\d+(?:\\.\\d+)?\\s*[-－]\\s*)+\\d+(?:\\.\\d+)?)/,
+  );
+  const back3fMatch = plain.match(
+    /上り\\s*[|｜]?\\s*(?:4F\\s*[\\d.]+\\s*[-－]\\s*)?3F\\s*([\\d.]+)/,
+  );
+
+  if (!dateMatch || !courseMatch || !raceNumberMatch) {
+    throw new Error("レース日・コース・レース番号をページから特定できませんでした");
+  }
+
+  const [, year, month, day, meeting, course, dayNo] = dateMatch;
+  const distance = Number(courseMatch[1].replaceAll(",", ""));
+  const surface = courseMatch[2];
+  const trackCondition =
+    plain.match(/(?:芝|ダート)\\s*(良|稍重|重|不良)/)?.[1] || "不明";
+  const laps = lapMatch
+    ? [...lapMatch[1].matchAll(/[\\d]+(?:\\.[\\d]+)?/g)].map((match) => Number(match[0]))
+    : [];
+  const front3f = calculateExactFront3f(distance, laps);
+  const back3f = back3fMatch ? Number(back3fMatch[1]) : null;
+  const eligibleClass = [
+    "3勝クラス",
+    "オープン特別",
+    "リステッド",
+    "GⅢ",
+    "GⅡ",
+    "GⅠ",
+  ].includes(raceClass);
+
+  return {
+    date: `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`,
+    course,
+    surface,
+    distance,
+    race: Number(raceNumberMatch[1]),
+    raceName,
+    raceClass,
+    grade,
+    trackCondition,
+    laps,
+    lapCount: laps.length,
+    front3f,
+    back3f,
+    eligibleForBaseline:
+      surface !== "障害" &&
+      eligibleClass &&
+      (surface === "ダート" || trackCondition === "良"),
+    source: url,
+    parseWarnings: [
+      ...(laps.length === 0 ? ["ハロンタイムを取得できませんでした"] : []),
+      ...(back3f === null ? ["公式上り3Fを取得できませんでした"] : []),
+      ...(front3f === null ? ["前半600mはラップ区間から正確に確定できないため空欄"] : []),
+    ],
+    meeting: Number(meeting),
+    day: Number(dayNo),
+  };
+}
+
+function calculateExactFront3f(distance, laps) {
+  if (!Number.isFinite(distance) || laps.length === 0) return null;
+
+  // JRA lap intervals start with the distance remainder (e.g. 100m for 1,700m),
+  // then continue in 200m intervals. Only return a value at an exact 600m boundary.
+  const firstInterval = distance % 200 || 200;
+  let covered = 0;
+  let elapsed = 0;
+
+  for (let index = 0; index < laps.length; index += 1) {
+    const interval = index === 0 ? firstInterval : 200;
+    covered += interval;
+    elapsed += laps[index];
+
+    if (covered === 600) return round1(elapsed);
+    if (covered > 600) return null;
+  }
+
+  return null;
+}
+
+function classifyRace(raceName, classText, grade) {
+  if (grade.includes("GⅠ")) return "GⅠ";
+  if (grade.includes("GⅡ")) return "GⅡ";
+  if (grade.includes("GⅢ")) return "GⅢ";
+  if (grade.includes("リステッド")) return "リステッド";
+
+  const text = `${raceName} ${classText}`;
+  if (/新馬|未勝利/.test(text)) return "新馬・未勝利";
+  if (/3勝クラス|1600万円以下/.test(text)) return "3勝クラス";
+  if (/2勝クラス|1000万円以下/.test(text)) return "2勝クラス";
+  if (/1勝クラス|500万円以下/.test(text)) return "1勝クラス";
+  if (/オープン/.test(text)) return "オープン特別";
+  return "未分類";
+}
+
+function textOf(html = "") {
+  return decodeHtml(html)
+    .replace(/<script[\\s\\S]*?<\\/script>/g, " ")
+    .replace(/<style[\\s\\S]*?<\\/style>/g, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\\s+/g, " ")
+    .trim();
+}
+
+function decodeHtml(text = "") {
+  return text
+    .replace(/&#8544;/g, "Ⅰ")
+    .replace(/&#8545;/g, "Ⅱ")
+    .replace(/&#8546;/g, "Ⅲ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"');
+}
+
+function round1(value) {
+  return Math.round((value + Number.EPSILON) * 10) / 10;
+}
