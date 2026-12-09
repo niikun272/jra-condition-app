@@ -64,7 +64,7 @@ function parseRaceLap(url, html) {
   );
 
   if (!dateMatch || !courseMatch || !raceNumberMatch) {
-    throw new Error("レース日・コース・レース番号をページから特定できませんでした");
+    throw new Error(`レース日・コース・レース番号をページから特定できませんでした date=${Boolean(dateMatch)} course=${Boolean(courseMatch)} race=${Boolean(raceNumberMatch)} text=${plain.slice(0, 900)}`);
   }
 
   const [, year, month, day, meeting, course, dayNo] = dateMatch;
