@@ -42,25 +42,25 @@ async function fetchShiftJis(url) {
 
 function parseRaceLap(url, html) {
   const plain = textOf(html);
-  const dateMatch = plain.match(/(\\d{4})年(\\d{1,2})月(\\d{1,2})日[\\s\\S]*?(\\d+)回(.+?)(\\d+)日/);
-  const courseMatch = plain.match(/コース：?\\s*([\\d,]+)メートル（(芝|ダート|障害)/);
+  const dateMatch = plain.match(/(\d{4})年(\d{1,2})月(\d{1,2})日[\s\S]*?(\d+)回(.+?)(\d+)日/);
+  const courseMatch = plain.match(/コース：?\s*([\d,]+)メートル（(芝|ダート|障害)/);
   const raceNumberMatch =
-    html.match(/race_number_main\\/race_num_(\\d+)\\.png/) ||
-    plain.match(/(\\d+)レース/);
-  const raceNameHtml = html.match(/<span class="race_name">([\\s\\S]*?)<\\/span>/)?.[1] || "";
+    html.match(/race_number_main\/race_num_(\d+)\.png/) ||
+    plain.match(/(\d+)レース/);
+  const raceNameHtml = html.match(/<span class="race_name">([\s\S]*?)<\/span>/)?.[1] || "";
   const raceName = textOf(raceNameHtml);
   const classText = textOf(
-    html.match(/<div class="cell class">([\\s\\S]*?)<\\/div>/)?.[1] || "",
+    html.match(/<div class="cell class">([\s\S]*?)<\/div>/)?.[1] || "",
   );
   const grade = decodeHtml(
-    html.match(/class="grade_icon[\\s\\S]*?alt="([^"]+)"/)?.[1] || "",
-  ).replace(/\\s+/g, "");
+    html.match(/class="grade_icon[\s\S]*?alt="([^"]+)"/)?.[1] || "",
+  ).replace(/\s+/g, "");
   const raceClass = classifyRace(raceName, classText, grade);
   const lapMatch = plain.match(
-    /ハロンタイム\\s*[|｜]?\\s*((?:\\d+(?:\\.\\d+)?\\s*[-－]\\s*)+\\d+(?:\\.\\d+)?)/,
+    /ハロンタイム\s*[|｜]?\s*((?:\d+(?:\.\d+)?\s*[-－]\s*)+\d+(?:\.\d+)?)/,
   );
   const back3fMatch = plain.match(
-    /上り\\s*[|｜]?\\s*(?:4F\\s*[\\d.]+\\s*[-－]\\s*)?3F\\s*([\\d.]+)/,
+    /上り\s*[|｜]?\s*(?:4F\s*[\d.]+\s*[-－]\s*)?3F\s*([\d.]+)/,
   );
 
   if (!dateMatch || !courseMatch || !raceNumberMatch) {
@@ -71,9 +71,9 @@ function parseRaceLap(url, html) {
   const distance = Number(courseMatch[1].replaceAll(",", ""));
   const surface = courseMatch[2];
   const trackCondition =
-    plain.match(/(?:芝|ダート)\\s*(良|稍重|重|不良)/)?.[1] || "不明";
+    plain.match(/(?:芝|ダート)\s*(良|稍重|重|不良)/)?.[1] || "不明";
   const laps = lapMatch
-    ? [...lapMatch[1].matchAll(/[\\d]+(?:\\.[\\d]+)?/g)].map((match) => Number(match[0]))
+    ? [...lapMatch[1].matchAll(/[\d]+(?:\.[\d]+)?/g)].map((match) => Number(match[0]))
     : [];
   const front3f = calculateExactFront3f(distance, laps);
   const back3f = back3fMatch ? Number(back3fMatch[1]) : null;
@@ -153,10 +153,10 @@ function classifyRace(raceName, classText, grade) {
 
 function textOf(html = "") {
   return decodeHtml(html)
-    .replace(/<script[\\s\\S]*?<\\/script>/g, " ")
-    .replace(/<style[\\s\\S]*?<\\/style>/g, " ")
+    .replace(/<script[\s\S]*?<\/script>/g, " ")
+    .replace(/<style[\s\S]*?<\/style>/g, " ")
     .replace(/<[^>]+>/g, " ")
-    .replace(/\\s+/g, " ")
+    .replace(/\s+/g, " ")
     .trim();
 }
 
