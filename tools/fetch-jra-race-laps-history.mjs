@@ -379,7 +379,7 @@ function isParameterError(html) {
 }
 
 function extractActionCnames(html, token) {
-  return [...html.matchAll(/doAction\('\\/JRADB\\/accessS\.html', '([^']+)'\)/g)]
+  return [...html.matchAll(/doAction\(\s*['"]\/JRADB\/accessS\.html['"]\s*,\s*['"]([^'"]+)['"]\s*\)/g)]
     .map((match) => match[1])
     .filter((cname) => cname.includes(token));
 }
