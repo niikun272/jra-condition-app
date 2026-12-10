@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "tools/fetch-jra-race-laps.mjs"
+      - "tools/discover-jra-race-links-day.mjs"
       - ".github/workflows/test-jra-race-laps.yml"
   workflow_dispatch:
 
@@ -13,7 +14,7 @@ permissions:
 jobs:
   test-multiple-races:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -21,11 +22,16 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Fetch and parse multiple official JRA results
-        run: node tools/fetch-jra-race-laps.mjs
+      - name: Discover race result links for the target date
+        run: node tools/discover-jra-race-links-day.mjs
+      - name: Fetch and parse all discovered official JRA results
+        run: |
+          JRA_RACE_URLS="$(node -e 'const data = require("./data/jra-race-links-day.json"); process.stdout.write(data.raceUrls.join(","))')" node tools/fetch-jra-race-laps.mjs
       - name: Upload test result
         uses: actions/upload-artifact@v4
         with:
           name: jra-race-lap-multi-test
-          path: data/jra-race-laps-test.json
+          path: |
+            data/jra-race-laps-test.json
+            data/jra-race-links-day.json
           if-no-files-found: error
