@@ -119,7 +119,7 @@ function parseRaceLap(url, html) {
 
   const [, year, month, day, meeting, course, dayNo] = dateMatch;
   const distance = Number(courseMatch[1].replaceAll(",", ""));
-  const surface = courseMatch[2];
+  const surface = raceName.includes("障害") ? "障害" : courseMatch[2];
   const trackCondition =
     plain.match(/(?:芝|ダート)\s*(良|稍重|重|不良)/)?.[1] || "不明";
   const laps = lapMatch
