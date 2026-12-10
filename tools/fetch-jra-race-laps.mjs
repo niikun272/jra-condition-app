@@ -8,7 +8,7 @@ const DEFAULT_TEST_URLS = [
   "https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde1006202605021120261206/4B",
 ];
 const TEST_URLS = (process.env.JRA_RACE_URLS || process.env.JRA_RACE_URL || "")
-  .split(/[\\n,]+/)
+  .split(",")
   .map((url) => url.trim())
   .filter(Boolean);
 const raceUrls = TEST_URLS.length > 0 ? TEST_URLS : DEFAULT_TEST_URLS;
