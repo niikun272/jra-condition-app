@@ -17,18 +17,18 @@ const SUMMARY_PATH = path.resolve(
 
 if (START_DATE > END_DATE) throw new Error("JRA_START_DATE must be on/before JRA_END_DATE");
 
-console.log(\`period=\${START_DATE}..\${END_DATE}\`);
+console.log(`period=${START_DATE}..${END_DATE}`);
 const checkDigits = await loadMonthlyCheckDigits();
 const months = buildMonthCnames(START_DATE, END_DATE, checkDigits);
-console.log(\`months=\${months.length}\`);
+console.log(`months=${months.length}`);
 
 const raceLinks = await discoverRaceLinks(months);
-console.log(\`race_links=\${raceLinks.length}\`);
+console.log(`race_links=${raceLinks.length}`);
 
 const races = await fetchRaceLaps(raceLinks);
 races.sort((a, b) =>
-  \`\${a.date}-\${a.course}-\${String(a.race).padStart(2, "0")}\`.localeCompare(
-    \`\${b.date}-\${b.course}-\${String(b.race).padStart(2, "0")}\`,
+  `${a.date}-${a.course}-${String(a.race).padStart(2, "0")}`.localeCompare(
+    `${b.date}-${b.course}-${String(b.race).padStart(2, "0")}`,
     "ja",
   ),
 );
@@ -36,8 +36,8 @@ races.sort((a, b) =>
 const summary = buildSummary(races);
 fs.mkdirSync(path.dirname(OUTPUT_PATH), { recursive: true });
 fs.mkdirSync(path.dirname(SUMMARY_PATH), { recursive: true });
-fs.writeFileSync(OUTPUT_PATH, \`\${JSON.stringify(races, null, 2)}\\n\`, "utf8");
-fs.writeFileSync(SUMMARY_PATH, \`\${JSON.stringify(summary, null, 2)}\\n\`, "utf8");
+fs.writeFileSync(OUTPUT_PATH, `${JSON.stringify(races, null, 2)}\\n`, "utf8");
+fs.writeFileSync(SUMMARY_PATH, `${JSON.stringify(summary, null, 2)}\\n`, "utf8");
 
 console.log(JSON.stringify({
   period: [START_DATE, END_DATE],
@@ -65,26 +65,26 @@ async function loadMonthlyCheckDigits() {
 }
 
 function buildMonthCnames(startDate, endDate, digits) {
-  const cursor = new Date(\`\${startDate}T00:00:00Z\`);
-  const end = new Date(\`\${endDate}T00:00:00Z\`);
+  const cursor = new Date(`${startDate}T00:00:00Z`);
+  const end = new Date(`${endDate}T00:00:00Z`);
   cursor.setUTCDate(1);
   const months = [];
 
   while (cursor <= end) {
     const year = cursor.getUTCFullYear();
     const month = cursor.getUTCMonth() + 1;
-    const yyyymm = \`\${year}\${String(month).padStart(2, "0")}\`;
+    const yyyymm = `${year}${String(month).padStart(2, "0")}`;
     const yymm = yyyymm.slice(2);
     const digit = digits[yymm];
-    if (!digit) throw new Error(\`No JRA check digit for \${yyyymm}\`);
+    if (!digit) throw new Error(`No JRA check digit for ${yyyymm}`);
 
     const primaryPrefix = year === CURRENT_YEAR ? "00" : "10";
     const fallbackPrefix = primaryPrefix === "00" ? "10" : "00";
     months.push({
       label: yyyymm,
       cnames: [
-        \`pw01skl\${primaryPrefix}\${yyyymm}/\${digit}\`,
-        \`pw01skl\${fallbackPrefix}\${yyyymm}/\${digit}\`,
+        `pw01skl${primaryPrefix}${yyyymm}/${digit}`,
+        `pw01skl${fallbackPrefix}${yyyymm}/${digit}`,
       ],
     });
     cursor.setUTCMonth(cursor.getUTCMonth() + 1);
@@ -106,13 +106,13 @@ async function discoverRaceLinks(months) {
       }
     }
     if (!monthHtml) {
-      console.warn(\`month_skipped=\${month.label}\`);
+      console.warn(`month_skipped=${month.label}`);
       continue;
     }
 
     const dayCnames = extractActionCnames(monthHtml, "pw01srl");
     dayCnames.forEach((cname) => dayPageCnames.add(cname));
-    console.log(\`month=\${month.label} day_pages=\${dayCnames.length}\`);
+    console.log(`month=${month.label} day_pages=${dayCnames.length}`);
   }
 
   let done = 0;
@@ -121,10 +121,10 @@ async function discoverRaceLinks(months) {
       const html = await postCname(cname);
       extractRaceResultLinks(html).forEach((url) => raceLinks.add(url));
     } catch (error) {
-      console.warn(\`day_page_failed=\${cname} \${error.message}\`);
+      console.warn(`day_page_failed=${cname} ${error.message}`);
     }
     done += 1;
-    if (done % 50 === 0) console.log(\`day_pages=\${done}/\${dayPageCnames.size}\`);
+    if (done % 50 === 0) console.log(`day_pages=${done}/${dayPageCnames.size}`);
   }
   return [...raceLinks];
 }
@@ -147,17 +147,17 @@ async function fetchRaceLaps(links) {
         }
       } catch (error) {
         failed += 1;
-        console.warn(\`race_failed=\${url} \${error.message}\`);
+        console.warn(`race_failed=${url} ${error.message}`);
       }
       done += 1;
       if (done % 250 === 0) {
-        console.log(\`race_pages=\${done}/\${links.length} saved=\${races.length} failed=\${failed}\`);
+        console.log(`race_pages=${done}/${links.length} saved=${races.length} failed=${failed}`);
       }
     }
   }
 
   await Promise.all(Array.from({ length: RACE_FETCH_CONCURRENCY }, worker));
-  console.log(\`race_fetch_done=\${done} failed=\${failed}\`);
+  console.log(`race_fetch_done=${done} failed=${failed}`);
   return races;
 }
 
@@ -202,7 +202,7 @@ function parseRaceLap(url, html) {
   ].includes(raceClass);
 
   return {
-    date: \`\${year}-\${month.padStart(2, "0")}-\${day.padStart(2, "0")}\`,
+    date: `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`,
     course,
     surface,
     distance,
@@ -252,7 +252,7 @@ function classifyRace(raceName, classText, grade, plain) {
 
   const nameIndex = raceName ? plain.indexOf(raceName) : -1;
   const nearbyText = nameIndex >= 0 ? plain.slice(nameIndex, nameIndex + 240) : "";
-  const text = \`\${raceName} \${classText} \${nearbyText}\`;
+  const text = `${raceName} ${classText} ${nearbyText}`;
   if (/新馬|未勝利/.test(text)) return "新馬・未勝利";
   if (/3勝クラス|1600万円以下/.test(text)) return "3勝クラス";
   if (/2勝クラス|1000万円以下/.test(text)) return "2勝クラス";
@@ -264,7 +264,7 @@ function classifyRace(raceName, classText, grade, plain) {
 function buildSummary(races) {
   const groups = new Map();
   for (const race of races) {
-    const key = \`\${race.course}|\${race.surface}|\${race.distance}\`;
+    const key = `${race.course}|${race.surface}|${race.distance}`;
     if (!groups.has(key)) {
       groups.set(key, {
         course: race.course,
@@ -318,8 +318,8 @@ function buildSummary(races) {
           : null,
       }))
       .sort((a, b) =>
-        \`\${a.course}|\${a.surface}|\${String(a.distance).padStart(4, "0")}\`.localeCompare(
-          \`\${b.course}|\${b.surface}|\${String(b.distance).padStart(4, "0")}\`,
+        `${a.course}|${a.surface}|${String(a.distance).padStart(4, "0")}`.localeCompare(
+          `${b.course}|${b.surface}|${String(b.distance).padStart(4, "0")}`,
           "ja",
         ),
       ),
@@ -328,11 +328,11 @@ function buildSummary(races) {
 
 async function postCname(cname) {
   const response = await fetchWithRetry(
-    \`\${ROOT}\${ACCESS_PATH}\`,
+    `${ROOT}${ACCESS_PATH}`,
     {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: \`cname=\${cname}\`,
+      body: `cname=${cname}`,
     },
     cname,
   );
@@ -356,14 +356,14 @@ async function fetchWithRetry(url, options, label) {
         },
       });
       if (response.ok) return response;
-      lastError = new Error(\`HTTP \${response.status} \${label}\`);
+      lastError = new Error(`HTTP ${response.status} ${label}`);
       if (![429, 500, 502, 503, 504].includes(response.status)) throw lastError;
     } catch (error) {
       lastError = error;
     }
     if (attempt < REQUEST_RETRIES) {
       const waitMs = Math.min(1500 * attempt, 8000);
-      console.warn(\`retry=\${attempt}/\${REQUEST_RETRIES} wait=\${waitMs}ms target=\${label}\`);
+      console.warn(`retry=${attempt}/${REQUEST_RETRIES} wait=${waitMs}ms target=${label}`);
       await new Promise((resolve) => setTimeout(resolve, waitMs));
     }
   }
@@ -391,7 +391,7 @@ function extractRaceResultLinks(html) {
 }
 
 function normalizeUrl(url) {
-  return (url.startsWith("http") ? url : \`\${ROOT}\${url}\`).replace("%2F", "/");
+  return (url.startsWith("http") ? url : `${ROOT}${url}`).replace("%2F", "/");
 }
 
 function textOf(html = "") {
@@ -420,7 +420,7 @@ function round1(value) {
 }
 
 function shiftYears(date, years) {
-  const value = new Date(\`\${date}T00:00:00Z\`);
+  const value = new Date(`${date}T00:00:00Z`);
   value.setUTCFullYear(value.getUTCFullYear() + years);
   return value.toISOString().slice(0, 10);
 }
