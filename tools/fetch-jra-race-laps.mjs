@@ -64,7 +64,12 @@ function parseRaceLap(url, html) {
   );
 
   if (!dateMatch || !courseMatch || !raceNumberMatch) {
-    throw new Error(`レース日・コース・レース番号をページから特定できませんでした date=${Boolean(dateMatch)} course=${Boolean(courseMatch)} race=${Boolean(raceNumberMatch)} text=${plain.slice(0, 900)}`);
+    const debugTerms = ["メートル", "芝", "ダート", "コース"];
+    const debugText = debugTerms.map((term) => {
+      const index = plain.indexOf(term);
+      return index < 0 ? `${term}=NOT_FOUND` : `${term}=${plain.slice(Math.max(0, index - 100), index + 160)}`;
+    }).join(" || ");
+    throw new Error(`レース日・コース・レース番号をページから特定できませんでした date=${Boolean(dateMatch)} course=${Boolean(courseMatch)} race=${Boolean(raceNumberMatch)} debug=${debugText}`);
   }
 
   const [, year, month, day, meeting, course, dayNo] = dateMatch;
