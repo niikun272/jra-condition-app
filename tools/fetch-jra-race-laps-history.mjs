@@ -36,8 +36,8 @@ races.sort((a, b) =>
 const summary = buildSummary(races);
 fs.mkdirSync(path.dirname(OUTPUT_PATH), { recursive: true });
 fs.mkdirSync(path.dirname(SUMMARY_PATH), { recursive: true });
-fs.writeFileSync(OUTPUT_PATH, `${JSON.stringify(races, null, 2)}\\n`, "utf8");
-fs.writeFileSync(SUMMARY_PATH, `${JSON.stringify(summary, null, 2)}\\n`, "utf8");
+fs.writeFileSync(OUTPUT_PATH, `${JSON.stringify(races, null, 2)}\n`, "utf8");
+fs.writeFileSync(SUMMARY_PATH, `${JSON.stringify(summary, null, 2)}\n`, "utf8");
 
 console.log(JSON.stringify({
   period: [START_DATE, END_DATE],
