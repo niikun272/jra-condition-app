@@ -1,0 +1,37 @@
+name: Test historical JRA lap collection
+
+on:
+  push:
+    paths:
+      - ".github/workflows/test-jra-race-laps-historical.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test-historical-day:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      JRA_START_DATE: "2021-12-12"
+      JRA_END_DATE: "2021-12-12"
+      JRA_LAP_OUTPUT: "data/jra-race-laps-historical-test.json"
+      JRA_LAP_SUMMARY: "data/jra-race-laps-historical-summary-test.json"
+      JRA_RACE_FETCH_CONCURRENCY: "3"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Collect historical JRA lap data
+        run: node tools/fetch-jra-race-laps-history.mjs
+      - name: Upload historical test data
+        uses: actions/upload-artifact@v4
+        with:
+          name: jra-race-laps-historical-test
+          path: |
+            data/jra-race-laps-historical-test.json
+            data/jra-race-laps-historical-summary-test.json
+          if-no-files-found: error
