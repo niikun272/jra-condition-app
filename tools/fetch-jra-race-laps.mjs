@@ -48,7 +48,7 @@ const result = {
 };
 
 fs.mkdirSync(path.dirname(OUTPUT_PATH), { recursive: true });
-fs.writeFileSync(OUTPUT_PATH, `${JSON.stringify(result, null, 2)}\\n`, "utf8");
+fs.writeFileSync(OUTPUT_PATH, `${JSON.stringify(result, null, 2)}${String.fromCharCode(10)}`, "utf8");
 
 console.log(JSON.stringify({
   requestedRaces: result.requestedRaces,
