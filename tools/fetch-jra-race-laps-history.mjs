@@ -379,13 +379,13 @@ function isParameterError(html) {
 }
 
 function extractActionCnames(html, token) {
-  return [...html.matchAll(/doAction\('\\/JRADB\\/accessS\\.html', '([^']+)'\\)/g)]
+  return [...html.matchAll(/doAction\('\\/JRADB\\/accessS\.html', '([^']+)'\)/g)]
     .map((match) => match[1])
     .filter((cname) => cname.includes(token));
 }
 
 function extractRaceResultLinks(html) {
-  return [...html.matchAll(/href="([^"]*accessS\\.html\\?CNAME=[^"]*pw01sde[^"]+)"/g)].map((match) =>
+  return [...html.matchAll(/href="([^"]*accessS\.html\?CNAME=[^"]*pw01sde[^"]+)"/g)].map((match) =>
     normalizeUrl(match[1].replaceAll("&amp;", "&")),
   );
 }
