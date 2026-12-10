@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 jobs:
-  test-one-race:
+  test-multiple-races:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -21,11 +21,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Fetch and parse one official JRA result
+      - name: Fetch and parse multiple official JRA results
         run: node tools/fetch-jra-race-laps.mjs
       - name: Upload test result
         uses: actions/upload-artifact@v4
         with:
-          name: jra-race-lap-test
+          name: jra-race-lap-multi-test
           path: data/jra-race-laps-test.json
           if-no-files-found: error
