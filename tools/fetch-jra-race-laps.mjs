@@ -43,7 +43,7 @@ async function fetchShiftJis(url) {
 function parseRaceLap(url, html) {
   const plain = textOf(html);
   const dateMatch = plain.match(/(\d{4})年(\d{1,2})月(\d{1,2})日[\s\S]*?(\d+)回(.+?)(\d+)日/);
-  const courseMatch = plain.match(/コース：?\s*([\d,]+)\s*メートル\s*（(芝|ダート|障害)/);
+  const courseMatch = plain.match(/コース\s*[:：]?\s*([\d,]+)\s*メートル\s*[（(]\s*(芝|ダート|障害)/);
   const raceNumberMatch =
     html.match(/race_number_main\/race_num_(\d+)\.png/) ||
     plain.match(/(\d+)レース/);
