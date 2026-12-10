@@ -1,21 +1,66 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const TEST_URL =
-  process.env.JRA_RACE_URL ||
-  "https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde1006202605021120261206/4B";
+const DEFAULT_TEST_URLS = [
+  "https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde1006202605020120261206/F9",
+  "https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde1006202605020920261206/A1",
+  "https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde1006202605021020261206/96",
+  "https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde1006202605021120261206/4B",
+];
+const TEST_URLS = (process.env.JRA_RACE_URLS || process.env.JRA_RACE_URL || "")
+  .split(/[\\n,]+/)
+  .map((url) => url.trim())
+  .filter(Boolean);
+const raceUrls = TEST_URLS.length > 0 ? TEST_URLS : DEFAULT_TEST_URLS;
 const OUTPUT_PATH = path.resolve(
   process.env.JRA_LAP_TEST_OUTPUT || "data/jra-race-laps-test.json",
 );
 
-const html = await fetchShiftJis(TEST_URL);
-const race = parseRaceLap(TEST_URL, html);
+const races = [];
+const failures = [];
+
+for (const [index, url] of raceUrls.entries()) {
+  try {
+    const html = await fetchShiftJis(url);
+    const race = parseRaceLap(url, html);
+    races.push(race);
+    console.log(
+      `race_test=${index + 1}/${raceUrls.length} date=${race.date} course=${race.course} race=${race.race} surface=${race.surface} distance=${race.distance} class=${race.raceClass} front3f=${race.front3f ?? "null"} back3f=${race.back3f ?? "null"} eligible=${race.eligibleForBaseline}`,
+    );
+  } catch (error) {
+    failures.push({ source: url, error: error.message });
+    console.error(`race_test_failed=${url} error=${error.message}`);
+  }
+
+  if (index < raceUrls.length - 1) {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+}
+
+const result = {
+  generatedAt: new Date().toISOString(),
+  requestedRaces: raceUrls.length,
+  fetchedRaces: races.length,
+  failedRaces: failures.length,
+  baselineEligibleRaces: races.filter((race) => race.eligibleForBaseline).length,
+  races,
+  failures,
+};
 
 fs.mkdirSync(path.dirname(OUTPUT_PATH), { recursive: true });
-fs.writeFileSync(OUTPUT_PATH, `${JSON.stringify(race, null, 2)}\n`, "utf8");
+fs.writeFileSync(OUTPUT_PATH, `${JSON.stringify(result, null, 2)}\\n`, "utf8");
 
-console.log(JSON.stringify(race, null, 2));
-console.log(`saved=${OUTPUT_PATH}`);
+console.log(JSON.stringify({
+  requestedRaces: result.requestedRaces,
+  fetchedRaces: result.fetchedRaces,
+  failedRaces: result.failedRaces,
+  baselineEligibleRaces: result.baselineEligibleRaces,
+  output: OUTPUT_PATH,
+}, null, 2));
+
+if (failures.length > 0 || races.length !== raceUrls.length) {
+  process.exitCode = 1;
+}
 
 async function fetchShiftJis(url) {
   let lastError;
