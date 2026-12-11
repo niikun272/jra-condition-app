@@ -7,6 +7,12 @@ on:
       - "tools/discover-jra-race-links-day.mjs"
       - ".github/workflows/test-jra-race-laps.yml"
   workflow_dispatch:
+    inputs:
+      target_date:
+        description: "JRA race date to test (YYYY-MM-DD)"
+        required: true
+        default: "2021-12-05"
+        type: string
 
 permissions:
   contents: read
@@ -23,6 +29,8 @@ jobs:
         with:
           node-version: 22
       - name: Discover race result links for the target date
+        env:
+          JRA_TARGET_DATE: ${{ github.event.inputs.target_date || '2021-12-05' }}
         run: node tools/discover-jra-race-links-day.mjs
       - name: Fetch and parse all discovered official JRA results
         run: |
