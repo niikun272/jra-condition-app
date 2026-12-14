@@ -1,4 +1,5 @@
 name: Test JRA race lap extraction
+# Monthly recheck after obstacle classification adjustment.
 
 on:
   push:
