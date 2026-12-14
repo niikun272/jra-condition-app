@@ -22,9 +22,15 @@ const checkDigits = await loadMonthlyCheckDigits();
 const months = buildMonthCnames(START_DATE, END_DATE, checkDigits);
 console.log(`months=${months.length}`);
 
-const raceLinks = await discoverRaceLinks(months);
-console.log(`race_links=${raceLinks.length}`);
-if (raceLinks.length === 0) throw new Error("No race result links were discovered; refusing to create an empty history dataset");
+const discoveredLinks = await discoverRaceLinks(months);
+const raceLinks = discoveredLinks.filter((url) => {
+  const dateToken = url.match(/(\\d{8})(?:\\/|$)/)?.[1];
+  if (!dateToken) throw new Error(`Could not read race date from result URL: ${url}`);
+  const date = `${dateToken.slice(0, 4)}-${dateToken.slice(4, 6)}-${dateToken.slice(6, 8)}`;
+  return date >= START_DATE && date <= END_DATE;
+});
+console.log(`race_links_discovered=${discoveredLinks.length} in_range=${raceLinks.length}`);
+if (raceLinks.length === 0) throw new Error("No race result links were discovered in the requested date range; refusing to create an empty history dataset");
 
 const races = await fetchRaceLaps(raceLinks);
 races.sort((a, b) =>
