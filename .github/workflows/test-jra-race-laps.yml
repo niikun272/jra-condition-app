@@ -35,34 +35,34 @@ jobs:
         with:
           node-version: 22
       - name: Discover race result links for the target month
-        if: github.event_name == 'workflow_dispatch' && inputs.target_month != ''
+        if: (github.event_name == 'workflow_dispatch' && inputs.target_month != '') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[monthly-test]'))
         env:
-          JRA_TARGET_MONTH: ${{ inputs.target_month }}
+          JRA_TARGET_MONTH: ${{ inputs.target_month || '2021-12' }}
         run: node tools/discover-jra-race-links-month.mjs
       - name: Fetch and parse all discovered monthly official JRA results
-        if: github.event_name == 'workflow_dispatch' && inputs.target_month != ''
+        if: (github.event_name == 'workflow_dispatch' && inputs.target_month != '') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[monthly-test]'))
         run: |
           JRA_RACE_URLS="$(node -e 'const data = require("./data/jra-race-links-month.json"); process.stdout.write(data.raceUrls.join(","))')" JRA_LAP_TEST_OUTPUT="data/jra-race-laps-month.json" node tools/fetch-jra-race-laps.mjs
       - name: Upload monthly collection artifact
-        if: github.event_name == 'workflow_dispatch' && inputs.target_month != ''
+        if: (github.event_name == 'workflow_dispatch' && inputs.target_month != '') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[monthly-test]'))
         uses: actions/upload-artifact@v4
         with:
-          name: jra-race-laps-month-${{ inputs.target_month }}
+          name: jra-race-laps-month-${{ inputs.target_month || '2021-12' }}
           path: |
             data/jra-race-laps-month.json
             data/jra-race-links-month.json
           if-no-files-found: error
       - name: Discover race result links for the target date
-        if: github.event_name == 'push' || inputs.target_month == ''
+        if: (github.event_name == 'push' && !contains(github.event.head_commit.message, '[monthly-test]')) || (github.event_name == 'workflow_dispatch' && inputs.target_month == '')
         env:
           JRA_TARGET_DATE: ${{ github.event.inputs.target_date || '2021-12-05' }}
         run: node tools/discover-jra-race-links-day.mjs
       - name: Fetch and parse all discovered official JRA results
-        if: github.event_name == 'push' || inputs.target_month == ''
+        if: (github.event_name == 'push' && !contains(github.event.head_commit.message, '[monthly-test]')) || (github.event_name == 'workflow_dispatch' && inputs.target_month == '')
         run: |
           JRA_RACE_URLS="$(node -e 'const data = require("./data/jra-race-links-day.json"); process.stdout.write(data.raceUrls.join(","))')" node tools/fetch-jra-race-laps.mjs
       - name: Upload test result
-        if: github.event_name == 'push' || inputs.target_month == ''
+        if: (github.event_name == 'push' && !contains(github.event.head_commit.message, '[monthly-test]')) || (github.event_name == 'workflow_dispatch' && inputs.target_month == '')
         uses: actions/upload-artifact@v4
         with:
           name: jra-race-lap-multi-test
