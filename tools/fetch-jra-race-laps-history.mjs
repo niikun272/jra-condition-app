@@ -6,7 +6,7 @@ const ACCESS_PATH = "/JRADB/accessS.html";
 const END_DATE = process.env.JRA_END_DATE || todayInJapan();
 const START_DATE = process.env.JRA_START_DATE || shiftYears(END_DATE, -5);
 const CURRENT_YEAR = Number(END_DATE.slice(0, 4));
-const RACE_FETCH_CONCURRENCY = Number(process.env.JRA_RACE_FETCH_CONCURRENCY || 4);
+const RACE_FETCH_CONCURRENCY = Number(process.env.JRA_RACE_FETCH_CONCURRENCY || 3);
 const REQUEST_RETRIES = 5;
 const OUTPUT_PATH = path.resolve(
   process.env.JRA_LAP_OUTPUT || "data/jra-race-laps.json",
@@ -375,6 +375,7 @@ async function fetchWithRetry(url, options, label) {
           "user-agent": "Mozilla/5.0 (compatible; JRA-race-lap-research/1.0)",
           ...options.headers,
         },
+        signal: AbortSignal.timeout(20000),
       });
       if (response.ok) return response;
       lastError = new Error(`HTTP ${response.status} ${label}`);
