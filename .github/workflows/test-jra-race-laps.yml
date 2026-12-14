@@ -1,5 +1,4 @@
 name: Test JRA race lap extraction
-# Monthly recheck after obstacle classification adjustment.
 
 on:
   push:
@@ -36,9 +35,9 @@ jobs:
         with:
           node-version: 22
       - name: Discover race result links for the target month
-        if: (github.event_name == 'workflow_dispatch' && inputs.target_month != '') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[monthly-test]'))
+        if: github.event_name == 'workflow_dispatch' && inputs.target_month != ''
         env:
-          JRA_TARGET_MONTH: ${{ inputs.target_month || '2021-12' }}
+          JRA_TARGET_MONTH: ${{ inputs.target_month }}
         run: node tools/discover-jra-race-links-month.mjs
       - name: Fetch and parse all discovered monthly official JRA results
         if: (github.event_name == 'workflow_dispatch' && inputs.target_month != '') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[monthly-test]'))
@@ -54,7 +53,7 @@ jobs:
             data/jra-race-links-month.json
           if-no-files-found: error
       - name: Discover race result links for the target date
-        if: (github.event_name == 'push' && !contains(github.event.head_commit.message, '[monthly-test]')) || (github.event_name == 'workflow_dispatch' && inputs.target_month == '')
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target_month == '')
         env:
           JRA_TARGET_DATE: ${{ github.event.inputs.target_date || '2021-12-05' }}
         run: node tools/discover-jra-race-links-day.mjs
