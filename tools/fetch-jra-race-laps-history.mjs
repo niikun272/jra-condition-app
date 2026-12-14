@@ -24,6 +24,7 @@ console.log(`months=${months.length}`);
 
 const raceLinks = await discoverRaceLinks(months);
 console.log(`race_links=${raceLinks.length}`);
+if (raceLinks.length === 0) throw new Error("No race result links were discovered; refusing to create an empty history dataset");
 
 const races = await fetchRaceLaps(raceLinks);
 races.sort((a, b) =>
@@ -95,6 +96,7 @@ function buildMonthCnames(startDate, endDate, digits) {
 async function discoverRaceLinks(months) {
   const dayPageCnames = new Set();
   const raceLinks = new Set();
+  const monthFailures = [];
 
   for (const month of months) {
     let monthHtml = "";
@@ -106,26 +108,33 @@ async function discoverRaceLinks(months) {
       }
     }
     if (!monthHtml) {
-      console.warn(`month_skipped=${month.label}`);
+      monthFailures.push(month.label);
       continue;
     }
 
     const dayCnames = extractActionCnames(monthHtml, "pw01srl");
+    if (dayCnames.length === 0) monthFailures.push(`${month.label}: no day pages`);
     dayCnames.forEach((cname) => dayPageCnames.add(cname));
     console.log(`month=${month.label} day_pages=${dayCnames.length}`);
   }
 
+  if (monthFailures.length) throw new Error(`Month index discovery incomplete: ${monthFailures.join(", ")}`);
+  if (dayPageCnames.size === 0) throw new Error("No JRA day pages were discovered");
+
+  const dayFailures = [];
   let done = 0;
   for (const cname of dayPageCnames) {
     try {
       const html = await postCname(cname);
       extractRaceResultLinks(html).forEach((url) => raceLinks.add(url));
     } catch (error) {
+      dayFailures.push({ cname, error: error.message });
       console.warn(`day_page_failed=${cname} ${error.message}`);
     }
     done += 1;
     if (done % 50 === 0) console.log(`day_pages=${done}/${dayPageCnames.size}`);
   }
+  if (dayFailures.length) throw new Error(`Day-page discovery incomplete: ${dayFailures.length}/${dayPageCnames.size} failed; first=${JSON.stringify(dayFailures.slice(0, 3))}`);
   return [...raceLinks];
 }
 
@@ -158,6 +167,9 @@ async function fetchRaceLaps(links) {
 
   await Promise.all(Array.from({ length: RACE_FETCH_CONCURRENCY }, worker));
   console.log(`race_fetch_done=${done} failed=${failed}`);
+  if (failed > 0 || races.length !== links.length) {
+    throw new Error(`Race collection incomplete: discovered=${links.length}, saved=${races.length}, failed=${failed}`);
+  }
   return races;
 }
 
@@ -179,7 +191,7 @@ function parseRaceLap(url, html) {
   const raceClass = classifyRace(raceName, classText, grade, plain);
   const [, year, month, day, meeting, course, dayNo] = dateMatch;
   const distance = Number(courseMatch[1].replaceAll(",", ""));
-  const surface = raceName.includes("障害") ? "障害" : courseMatch[2];
+  const surface = /障害|ジャンプ/.test(raceName) ? "障害" : courseMatch[2];
   const trackCondition = plain.match(/(?:芝|ダート)\s*(良|稍重|重|不良)/)?.[1] || "不明";
   const lapMatch = plain.match(
     /ハロンタイム\s*[|｜]?\s*((?:\d+(?:\.\d+)?\s*[-－]\s*)+\d+(?:\.\d+)?)/,
