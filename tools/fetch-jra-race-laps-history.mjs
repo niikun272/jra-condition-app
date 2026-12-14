@@ -24,7 +24,7 @@ console.log(`months=${months.length}`);
 
 const discoveredLinks = await discoverRaceLinks(months);
 const raceLinks = discoveredLinks.filter((url) => {
-  const dateToken = url.match(/(\\d{8})(?:\\/|$)/)?.[1];
+  const dateToken = url.match(/(\d{8})(?:\/|$)/)?.[1];
   if (!dateToken) throw new Error(`Could not read race date from result URL: ${url}`);
   const date = `${dateToken.slice(0, 4)}-${dateToken.slice(4, 6)}-${dateToken.slice(6, 8)}`;
   return date >= START_DATE && date <= END_DATE;
