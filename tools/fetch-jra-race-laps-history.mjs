@@ -148,6 +148,7 @@ async function fetchRaceLaps(links) {
   const races = [];
   let cursor = 0;
   let done = 0;
+  let parsed = 0;
   let failed = 0;
 
   async function worker() {
@@ -157,7 +158,9 @@ async function fetchRaceLaps(links) {
       try {
         const html = await fetchShiftJis(url);
         const race = parseRaceLap(url, html);
-        if (race && race.surface !== "障害" && race.date >= START_DATE && race.date <= END_DATE) {
+        if (!race) throw new Error("Race page could not be parsed");
+        parsed += 1;
+        if (race.surface !== "障害" && race.date >= START_DATE && race.date <= END_DATE) {
           races.push(race);
         }
       } catch (error) {
@@ -172,9 +175,9 @@ async function fetchRaceLaps(links) {
   }
 
   await Promise.all(Array.from({ length: RACE_FETCH_CONCURRENCY }, worker));
-  console.log(`race_fetch_done=${done} failed=${failed}`);
-  if (failed > 0 || races.length !== links.length) {
-    throw new Error(`Race collection incomplete: discovered=${links.length}, saved=${races.length}, failed=${failed}`);
+  console.log(`race_fetch_done=${done} parsed=${parsed} flat_saved=${races.length} failed=${failed}`);
+  if (failed > 0 || parsed !== links.length) {
+    throw new Error(`Race collection incomplete: discovered=${links.length}, parsed=${parsed}, flat_saved=${races.length}, failed=${failed}`);
   }
   return races;
 }
