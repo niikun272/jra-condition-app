@@ -18,25 +18,33 @@ const OUTPUT_PATH = path.resolve(
 
 const races = [];
 const failures = [];
+const FETCH_CONCURRENCY = Number(process.env.JRA_RACE_FETCH_CONCURRENCY || 3);
+let cursor = 0;
+let done = 0;
 
-for (const [index, url] of raceUrls.entries()) {
-  try {
-    const html = await fetchShiftJis(url);
-    const race = parseRaceLap(url, html);
-    races.push(race);
-    console.log(
-      `race_test=${index + 1}/${raceUrls.length} date=${race.date} course=${race.course} race=${race.race} surface=${race.surface} distance=${race.distance} class=${race.raceClass} front3f=${race.front3f ?? "null"} back3f=${race.back3f ?? "null"} eligible=${race.eligibleForBaseline}`,
-    );
-  } catch (error) {
-    failures.push({ source: url, error: error.message });
-    console.error(`race_test_failed=${url} error=${error.message}`);
-  }
-
-  if (index < raceUrls.length - 1) {
-    await new Promise((resolve) => setTimeout(resolve, 500));
+async function worker() {
+  while (cursor < raceUrls.length) {
+    const index = cursor++;
+    const url = raceUrls[index];
+    try {
+      const html = await fetchShiftJis(url);
+      const race = parseRaceLap(url, html);
+      races.push(race);
+      console.log(
+        `race_test=${index + 1}/${raceUrls.length} date=${race.date} course=${race.course} race=${race.race} surface=${race.surface} distance=${race.distance} class=${race.raceClass} front3f=${race.front3f ?? "null"} back3f=${race.back3f ?? "null"} eligible=${race.eligibleForBaseline}`,
+      );
+    } catch (error) {
+      failures.push({ source: url, error: error.message });
+      console.error(`race_test_failed=${url} error=${error.message}`);
+    }
+    done += 1;
+    if (done % 25 === 0) console.log(`race_pages_done=${done}/${raceUrls.length}`);
+    await new Promise((resolve) => setTimeout(resolve, 300));
   }
 }
 
+await Promise.all(Array.from({ length: Math.min(FETCH_CONCURRENCY, raceUrls.length) }, worker));
+races.sort((a, b) => `${a.date}-${a.course}-${String(a.race).padStart(2, "0")}`.localeCompare(`${b.date}-${b.course}-${String(b.race).padStart(2, "0")}`, "ja"));
 const result = {
   generatedAt: new Date().toISOString(),
   requestedRaces: raceUrls.length,
@@ -69,6 +77,7 @@ async function fetchShiftJis(url) {
     try {
       const response = await fetch(url, {
         headers: { "user-agent": "Mozilla/5.0 (compatible; JRA-race-lap-research/1.0)" },
+        signal: AbortSignal.timeout(20000),
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       return new TextDecoder("shift_jis").decode(await response.arrayBuffer());
