@@ -3,7 +3,7 @@ import path from "node:path";
 
 const ROOT = "https://www.jra.go.jp";
 const TARGET_MONTH = process.env.JRA_TARGET_MONTH || "2021-12";
-if (!/^\\d{4}-(0[1-9]|1[0-2])$/.test(TARGET_MONTH)) {
+if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(TARGET_MONTH)) {
   throw new Error(`JRA_TARGET_MONTH must be YYYY-MM: ${TARGET_MONTH}`);
 }
 const OUTPUT_PATH = path.resolve("data/jra-race-links-month.json");
@@ -16,7 +16,7 @@ const currentYear = Number(
 
 const digitsHtml = await postCname("pw01skl00999999/B3");
 const digits = Object.fromEntries(
-  [...digitsHtml.matchAll(/objParam\\["(\\d{4})"\\]="([0-9A-F]{2})"/g)]
+  [...digitsHtml.matchAll(/objParam\["(\d{4})"\]="([0-9A-F]{2})"/g)]
     .map((m) => [m[1], m[2]]),
 );
 const digit = digits[yymm];
@@ -111,11 +111,11 @@ async function fetchRetry(url, options, label) {
   throw lastError;
 }
 function extractActionCnames(html, token) {
-  return [...html.matchAll(/doAction\\('\\/JRADB\\/accessS\\.html', '([^']+)'\\)/g)]
+  return [...html.matchAll(/doAction\('\/JRADB\/accessS\.html', '([^']+)'\)/g)]
     .map((match) => match[1]).filter((cname) => cname.includes(token));
 }
 function extractRaceResultLinks(html) {
-  return [...html.matchAll(/href="([^"]*accessS\\.html\\?CNAME=[^"]*pw01sde[^"]+)"/g)]
+  return [...html.matchAll(/href="([^"]*accessS\.html\?CNAME=[^"]*pw01sde[^"]+)"/g)]
     .map((match) => (match[1].replaceAll("&amp;", "&").startsWith("http")
       ? match[1].replaceAll("&amp;", "&")
       : `${ROOT}${match[1].replaceAll("&amp;", "&")}`).replace("%2F", "/"));
