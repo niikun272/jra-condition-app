@@ -10,14 +10,14 @@ permissions:
   contents: read
 
 jobs:
-  test-short-range:
+  test-two-month-range:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
-      JRA_START_DATE: "2026-12-06"
-      JRA_END_DATE: "2026-12-06"
-      JRA_LAP_OUTPUT: "data/jra-race-laps-history-test.json"
-      JRA_LAP_SUMMARY: "data/jra-race-laps-history-summary-test.json"
+      JRA_START_DATE: "2021-12-01"
+      JRA_END_DATE: "2022-01-31"
+      JRA_LAP_OUTPUT: "data/jra-race-laps-history-two-month-test.json"
+      JRA_LAP_SUMMARY: "data/jra-race-laps-history-two-month-summary-test.json"
       JRA_RACE_FETCH_CONCURRENCY: "3"
     steps:
       - name: Check out repository
@@ -26,12 +26,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Collect one-day JRA lap data
+      - name: Collect two-month JRA lap data
         run: node tools/fetch-jra-race-laps-history.mjs
       - name: Upload test data
         uses: actions/upload-artifact@v4
         with:
-          name: jra-race-laps-history-test
+          name: jra-race-laps-history-two-month-test
           path: |
             data/jra-race-laps-history-test.json
             data/jra-race-laps-history-summary-test.json
