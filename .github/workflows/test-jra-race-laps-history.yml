@@ -33,6 +33,6 @@ jobs:
         with:
           name: jra-race-laps-history-two-month-test
           path: |
-            data/jra-race-laps-history-test.json
-            data/jra-race-laps-history-summary-test.json
+            data/jra-race-laps-history-two-month-test.json
+            data/jra-race-laps-history-two-month-summary-test.json
           if-no-files-found: error
