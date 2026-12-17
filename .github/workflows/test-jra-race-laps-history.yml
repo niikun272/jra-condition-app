@@ -14,10 +14,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      JRA_START_DATE: "2021-11-01"
-      JRA_END_DATE: "2022-04-30"
-      JRA_LAP_OUTPUT: "data/jra-race-laps-history-six-month-test.json"
-      JRA_LAP_SUMMARY: "data/jra-race-laps-history-six-month-summary-test.json"
+      JRA_START_DATE: "2022-05-01"
+      JRA_END_DATE: "2022-10-31"
+      JRA_LAP_OUTPUT: "data/jra-race-laps-history-six-month-may-oct-2022-test.json"
+      JRA_LAP_SUMMARY: "data/jra-race-laps-history-six-month-may-oct-2022-summary-test.json"
       JRA_RACE_FETCH_CONCURRENCY: "3"
     steps:
       - name: Check out repository
@@ -31,8 +31,8 @@ jobs:
       - name: Upload test data
         uses: actions/upload-artifact@v4
         with:
-          name: jra-race-laps-history-six-month-test
+          name: jra-race-laps-history-six-month-may-oct-2022-test
           path: |
-            data/jra-race-laps-history-six-month-test.json
-            data/jra-race-laps-history-six-month-summary-test.json
+            data/jra-race-laps-history-six-month-may-oct-2022-test.json
+            data/jra-race-laps-history-six-month-may-oct-2022-summary-test.json
           if-no-files-found: error
